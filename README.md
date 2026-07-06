@@ -2,24 +2,121 @@
 
 Kikoeru OSR Link Portable 是一个面向 Kikoeru Windows 版的 sidecar 扩展包。它不修改 `kikoeru-express.exe` 本体，而是在 Kikoeru 前面启动一个本地代理服务：浏览器访问代理端口，代理把页面转发给官方 Kikoeru，同时注入播放器监听脚本，并提供 OSR Link 控制台，用于把 Kikoeru 播放进度同步到 Serial/TCode 设备。
 
-安装后的访问链路：
-
-```text
-浏览器 -> OSR Link sidecar, 默认 8888 -> Kikoeru 本体, 默认 8891
-```
-
-所以安装后请访问 `http://你的局域网IP:8888`，不要直接访问 `8891`。直接访问 `8891` 只会打开原始 Kikoeru，OSR Link 不会收到播放状态。
+安装后请访问 `http://你的局域网IP:8888`，不要直接访问 `8891`。直接访问 `8891` 只会打开原始 Kikoeru，OSR Link 不会收到播放状态。
 
 ## 功能
 
 - 在 Kikoeru 页面播放音频/视频时，自动上报播放状态。
 - 自动查找媒体文件同目录下同名 `.funscript`。
-- 支持 MultiFunPlayer 风格的多轴脚本匹配。
+- 严格按与媒体同名或同名轴后缀的 .funscript 输出，不为未匹配轴生成随机运动。
 - 支持 Serial/TCode 输出，适合 OSR / TCode 兼容设备。
 - 支持 TCode-0.2 / TCode-0.3。
 - 提供 OSR Link 控制台：串口连接、测试按钮、轴设置、脚本可视化、运行状态查看。
 - 播放中锁定轴设置，避免播放时误改输出范围。
 - 连接和断开时自动回正。
+
+## 快速开始
+
+1. 从 GitHub Release 下载 `Kikoeru-OSR-Link-Portable.zip`。
+2. 解压到任意英文或中文路径均可，例如：
+
+   ```text
+   G:\Tools\Kikoeru-OSR-Link-Portable
+   ```
+
+3. 不要只复制其中几个文件。请保留整个目录结构，尤其是 `mfp-sidecar/`。
+
+4. 关闭正在运行的 Kikoeru。
+5. 双击 `点此安装到Kikoeru.bat` 或 `Install-to-Kikoeru.bat`。
+6. 按提示输入 Kikoeru 根目录。
+
+   Kikoeru 根目录是包含 `kikoeru-express.exe` 和 `config\config.json` 的目录，例如：
+
+   ```text
+   G:\kikoeru-win-x64-v0.6.14-20260502\kikoeru-win-x64-v0.6.14-20260502
+   ```
+
+7. 安装脚本会自动执行：
+
+   - 复制 `mfp-sidecar/` 到目标 Kikoeru 根目录。
+   - 如目标目录已有 `mfp-sidecar`，先备份为 `mfp-sidecar.backup-时间戳`。
+   - 备份 `config/config.json` 为 `config.json.backup-时间戳`。
+   - 把 Kikoeru 本体监听端口改为 `8891`。
+   - 关闭 Kikoeru 的远程访问阻止项，使 sidecar 可以代理访问。
+   - 生成 `Start-Kikoeru-OSR-Link.bat`。
+
+8. 安装完成后，到 Kikoeru 根目录双击：
+
+   ```text
+   Start-Kikoeru-OSR-Link.bat
+   ```
+
+9. 控制台启动后会打印访问地址，例如：
+
+   ```text
+   [sidecar] 媒体管理界面: http://192.168.31.117:8888
+   [sidecar] OSR Link 控制台: http://192.168.31.117:8888/admin/mfp-link-standalone
+   ```
+
+10. 浏览器打开媒体管理界面地址。如果 Kikoeru 开启了账号系统，建议先登录管理员账号，再打开 OSR Link 控制台。
+
+如果需要接入osr设备请使用 `Start-Kikoeru-OSR-Link.bat` 启动，不要再直接运行原来的 Kikoeru 启动 bat。原始 Kikoeru 入口不会注入 OSR Link 播放监听脚本。
+
+## 使用 OSR Link
+
+1. 先启动 `Start-Kikoeru-OSR-Link.bat`。
+2. 打开媒体管理界面：
+
+   ```text
+   http://你的IP:8888
+   ```
+
+3. 打开 OSR Link 控制台：
+
+   ```text
+   http://你的IP:8888/admin/mfp-link-standalone
+   ```
+
+4. 在 OSR Link 控制台中：
+
+   - 点击 `刷新串口`。
+   - 选择设备串口，例如 `USB-SERIAL CH340 (COM3)`。
+   - 选择 TCode 版本。常用为 `TCode-0.3`。
+   - 波特率通常保持 `115200`，但必须与设备固件设置一致。
+   - 点击 `保存`。
+   - 点击 `连接`。
+   - 使用 `L0 低位测试` / `L0 中位测试` / `L0 高位测试` 确认设备会运动。
+
+5. 在 Kikoeru 中播放媒体文件。
+6. 如果媒体文件同目录下存在匹配脚本，设备会跟随脚本运动。
+
+## 卸载
+
+双击：
+
+```text
+Uninstall-from-Kikoeru.bat
+```
+
+按提示输入 Kikoeru 根目录。
+
+也可以手动执行：
+
+```powershell
+powershell -ExecutionPolicy Bypass -NoProfile -File .\uninstall-from-kikoeru.ps1 -TargetPath "G:\YourKikoeru"
+```
+
+卸载脚本会：
+
+- 删除目标目录中的 `mfp-sidecar`。
+- 删除 `Start-Kikoeru-OSR-Link.bat` 和旧版 `启动Kikoeru-OSR-Link.bat`。
+- 删除旧卸载流程留下的 `mfp-sidecar.removed-*` 残留文件夹。
+
+卸载脚本不会自动回滚 `config/config.json`。如果要完全恢复安装前配置，请手动用备份文件覆盖回去：
+
+```text
+config/config.json.backup-时间戳 -> config/config.json
+```
 
 ## 目录内容
 
@@ -91,54 +188,6 @@ Kikoeru-OSR-Link-Portable/
 
 如果要从局域网内其他设备访问 `http://你的IP:8888`，Windows 防火墙可能会弹出允许访问提示。请选择允许专用网络访问，或手动放行 `node.exe` / 对应端口。
 
-## 下载与解压
-
-1. 从 GitHub Release 下载 `Kikoeru-OSR-Link-Portable.zip`。
-2. 解压到任意英文或中文路径均可，例如：
-
-   ```text
-   G:\Tools\Kikoeru-OSR-Link-Portable
-   ```
-
-3. 不要只复制其中几个文件。请保留整个目录结构，尤其是 `mfp-sidecar/`。
-
-## 安装
-
-1. 关闭正在运行的 Kikoeru。
-2. 双击 `点此安装到Kikoeru.bat` 或 `Install-to-Kikoeru.bat`。
-3. 按提示输入 Kikoeru 根目录。
-
-   Kikoeru 根目录是包含 `kikoeru-express.exe` 和 `config\config.json` 的目录，例如：
-
-   ```text
-   G:\kikoeru-win-x64-v0.6.14-20260502\kikoeru-win-x64-v0.6.14-20260502
-   ```
-
-4. 安装脚本会自动执行：
-
-   - 复制 `mfp-sidecar/` 到目标 Kikoeru 根目录。
-   - 如目标目录已有 `mfp-sidecar`，先备份为 `mfp-sidecar.backup-时间戳`。
-   - 备份 `config/config.json` 为 `config.json.backup-时间戳`。
-   - 把 Kikoeru 本体监听端口改为 `8891`。
-   - 关闭 Kikoeru 的远程访问阻止项，使 sidecar 可以代理访问。
-   - 生成 `Start-Kikoeru-OSR-Link.bat`。
-
-5. 安装完成后，到 Kikoeru 根目录双击：
-
-   ```text
-   Start-Kikoeru-OSR-Link.bat
-   ```
-
-6. 控制台启动后会打印访问地址，例如：
-
-   ```text
-   [sidecar] 媒体管理界面: http://192.168.31.117:8888
-   [sidecar] OSR Link 控制台: http://192.168.31.117:8888/admin/mfp-link-standalone
-   ```
-
-7. 浏览器打开媒体管理界面地址。如果 Kikoeru 开启了账号系统，建议先登录管理员账号，再打开 OSR Link 控制台。
-
-以后请用 `Start-Kikoeru-OSR-Link.bat` 启动，不要再直接运行原来的 Kikoeru 启动 bat。原始 Kikoeru 入口不会注入 OSR Link 播放监听脚本。
 
 ## 高级安装
 
@@ -162,33 +211,6 @@ powershell -ExecutionPolicy Bypass -NoProfile -File .\install-to-kikoeru.ps1 -Ta
 powershell -ExecutionPolicy Bypass -NoProfile -File .\install-to-kikoeru.ps1 -TargetPath "G:\Kikoeru" -ListenPort 8890 -KikoeruPort 8891
 ```
 
-## 使用 OSR Link
-
-1. 先启动 `Start-Kikoeru-OSR-Link.bat`。
-2. 打开媒体管理界面：
-
-   ```text
-   http://你的IP:8888
-   ```
-
-3. 打开 OSR Link 控制台：
-
-   ```text
-   http://你的IP:8888/admin/mfp-link-standalone
-   ```
-
-4. 在 OSR Link 控制台中：
-
-   - 点击 `刷新串口`。
-   - 选择设备串口，例如 `USB-SERIAL CH340 (COM3)`。
-   - 选择 TCode 版本。常用为 `TCode-0.3`。
-   - 波特率通常保持 `115200`，但必须与设备固件设置一致。
-   - 点击 `保存`。
-   - 点击 `连接`。
-   - 使用 `L0 低位测试` / `L0 中位测试` / `L0 高位测试` 确认设备会运动。
-
-5. 在 Kikoeru 中播放媒体文件。
-6. 如果媒体文件同目录下存在匹配脚本，设备会跟随脚本运动。
 
 ## 脚本放置与命名规则
 
@@ -202,7 +224,7 @@ RJ01114241/
   example.funscript
 ```
 
-也支持 MultiFunPlayer 风格的多轴脚本匹配。常见轴名包括：
+也严格按与媒体同名或同名轴后缀的 .funscript 输出，不为未匹配轴生成随机运动。常见轴名包括：
 
 ```text
 L0, L1, L2, R0, R1, R2, V0, V1, A0, A1, A2
@@ -236,6 +258,7 @@ OSR Link 控制台中的轴设置对应输出前的处理参数：
 
 媒体正在播放时，轴设置会暂时锁定。暂停或停止播放后才能修改，以免播放中误改导致异常输出。
 
+
 ## 波特率说明
 
 波特率是电脑与串口设备之间的通信速度。OSR Link 中的波特率必须与设备固件设置一致。
@@ -260,33 +283,6 @@ OSR Link 控制台中的轴设置对应输出前的处理参数：
 
 升级一般不会删除 Kikoeru 数据库、媒体库和封面文件。
 
-## 卸载
-
-双击：
-
-```text
-Uninstall-from-Kikoeru.bat
-```
-
-按提示输入 Kikoeru 根目录。
-
-也可以手动执行：
-
-```powershell
-powershell -ExecutionPolicy Bypass -NoProfile -File .\uninstall-from-kikoeru.ps1 -TargetPath "G:\YourKikoeru"
-```
-
-卸载脚本会：
-
-- 删除目标目录中的 `mfp-sidecar`。
-- 删除 `Start-Kikoeru-OSR-Link.bat` 和旧版 `启动Kikoeru-OSR-Link.bat`。
-- 删除旧卸载流程留下的 `mfp-sidecar.removed-*` 残留文件夹。
-
-卸载脚本不会自动回滚 `config/config.json`。如果要完全恢复安装前配置，请手动用备份文件覆盖回去：
-
-```text
-config/config.json.backup-时间戳 -> config/config.json
-```
 
 ## 常见问题
 

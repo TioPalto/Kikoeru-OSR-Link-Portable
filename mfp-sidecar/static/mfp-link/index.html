@@ -1,33 +1,66 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>osr link</title>
   <style>
     :root {
-      --bg: #f4f7fb;
-      --panel: #ffffff;
-      --panel-soft: #f8fafc;
-      --text: #142033;
-      --muted: #64748b;
-      --line: #d8e0ea;
-      --line-soft: #e8eef5;
-      --primary: #1d72b8;
-      --primary-dark: #155a91;
-      --primary-soft: #e7f1fb;
-      --success: #147a3d;
+      color-scheme: light;
+      --bg: #eef3f8;
+      --bg-soft: #f7f9fc;
+      --panel: rgba(255, 255, 255, 0.92);
+      --panel-strong: #ffffff;
+      --panel-tint: #eef7ff;
+      --text: #122033;
+      --text-soft: #334155;
+      --muted: #667085;
+      --line: #d6e0ea;
+      --line-soft: #e6edf5;
+      --primary: #1d6fb8;
+      --primary-dark: #15598f;
+      --primary-soft: #e4f1fb;
+      --accent: #169b8f;
+      --success: #13834a;
       --danger: #c1122f;
-      --warning: #b7791f;
-      --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+      --danger-soft: #fff1f4;
+      --shadow: 0 18px 44px rgba(15, 23, 42, 0.10);
+      --shadow-soft: 0 8px 22px rgba(15, 23, 42, 0.07);
       --radius: 8px;
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: #111827;
+      --bg-soft: #0b1220;
+      --panel: rgba(22, 32, 48, 0.92);
+      --panel-strong: #172033;
+      --panel-tint: #14263a;
+      --text: #eef4ff;
+      --text-soft: #d8e2ee;
+      --muted: #a4b2c4;
+      --line: #2e3b4f;
+      --line-soft: #263246;
+      --primary: #63b3ed;
+      --primary-dark: #93cdf8;
+      --primary-soft: #162f47;
+      --accent: #5eead4;
+      --success: #78d995;
+      --danger: #ff7a90;
+      --danger-soft: #3a1822;
+      --shadow: 0 20px 54px rgba(0, 0, 0, 0.34);
+      --shadow-soft: 0 12px 28px rgba(0, 0, 0, 0.24);
     }
 
     * { box-sizing: border-box; }
 
     body {
       margin: 0;
-      background: var(--bg);
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(29, 111, 184, 0.16), transparent 34rem),
+        radial-gradient(circle at 85% 12%, rgba(22, 155, 143, 0.14), transparent 28rem),
+        linear-gradient(180deg, var(--bg-soft), var(--bg));
       color: var(--text);
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
       font-size: 15px;
@@ -35,86 +68,141 @@
     }
 
     .page {
-      max-width: 1560px;
+      max-width: 1680px;
       margin: 0 auto;
-      padding: 24px 28px 40px;
+      padding: 26px 28px 44px;
     }
 
-    .topbar {
+    .shell-header {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
       gap: 18px;
-      margin-bottom: 18px;
+      margin-bottom: 20px;
     }
 
     h1 {
       margin: 0;
-      font-size: 28px;
-      font-weight: 750;
+      font-size: 30px;
+      font-weight: 780;
       letter-spacing: 0;
+      line-height: 1.1;
     }
 
     .subtitle {
-      margin: 4px 0 0;
+      margin: 8px 0 0;
       color: var(--muted);
       font-size: 14px;
+      max-width: 820px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge, .pill {
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      border: 1px solid var(--line);
+      background: var(--panel);
+      color: var(--muted);
+      font-weight: 700;
     }
 
     .badge {
-      display: inline-flex;
-      align-items: center;
-      min-height: 30px;
-      padding: 4px 10px;
-      border: 1px solid var(--line);
+      min-height: 34px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: var(--panel);
-      color: var(--muted);
       font-size: 13px;
-      white-space: nowrap;
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(14px);
     }
 
-    section {
-      margin-bottom: 18px;
+    .pill {
+      min-height: 28px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--panel-tint);
+      color: var(--text-soft);
+      font-size: 12px;
+      border-color: var(--line-soft);
+    }
+
+    .bento-grid {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    section.bento-card {
+      min-width: 0;
       padding: 20px;
       border: 1px solid var(--line);
       border-radius: var(--radius);
       background: var(--panel);
       box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+    }
+
+    .config-card { grid-column: span 7; }
+    .status-card { grid-column: span 5; }
+    .visual-card { grid-column: span 8; }
+    .quick-card { grid-column: span 4; }
+    .axes-card { grid-column: 1 / -1; }
+
+    .card-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
     }
 
     h2 {
-      margin: 0 0 18px;
-      font-size: 22px;
-      font-weight: 750;
+      margin: 0;
+      font-size: 21px;
+      font-weight: 780;
       letter-spacing: 0;
+      line-height: 1.2;
+    }
+
+    .card-note {
+      margin: 5px 0 0;
+      color: var(--muted);
+      font-size: 13px;
     }
 
     label {
       display: block;
       margin: 0 0 7px;
-      color: #25364d;
-      font-size: 14px;
-      font-weight: 700;
+      color: var(--text-soft);
+      font-size: 13px;
+      font-weight: 750;
     }
 
     input, select {
       width: 100%;
-      min-width: 170px;
-      height: 38px;
-      padding: 7px 10px;
-      border: 1px solid #b9c5d3;
-      border-radius: 6px;
-      background: #fff;
+      min-width: 0;
+      height: 40px;
+      padding: 8px 11px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-strong);
       color: var(--text);
       font: inherit;
       outline: none;
-      transition: border-color 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
     }
 
     input:focus, select:focus {
       border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(29, 114, 184, 0.16);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 24%, transparent);
     }
 
     input[type="checkbox"] {
@@ -127,21 +215,21 @@
 
     input:disabled {
       cursor: not-allowed;
-      background: #eef2f6;
-      color: #7b8794;
+      background: color-mix(in srgb, var(--panel-strong) 68%, var(--line-soft));
+      color: var(--muted);
     }
 
     button {
-      min-height: 38px;
-      margin: 0 8px 8px 0;
+      min-height: 40px;
       padding: 8px 14px;
-      border: 1px solid #b9c5d3;
-      border-radius: 6px;
-      background: #fff;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel-strong);
       color: var(--text);
       font: inherit;
-      font-weight: 650;
+      font-weight: 700;
       cursor: pointer;
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.04);
       transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease, color 120ms ease, box-shadow 120ms ease;
     }
 
@@ -153,10 +241,25 @@
 
     button:active { transform: translateY(1px); }
 
+    #themeToggle {
+      min-width: 102px;
+      background: var(--panel);
+      color: var(--text-soft);
+      box-shadow: var(--shadow-soft);
+      backdrop-filter: blur(14px);
+    }
+
     #save, #connect {
       border-color: var(--primary);
       background: var(--primary);
       color: #fff;
+    }
+
+    html[data-theme="dark"] #save,
+    html[data-theme="dark"] #connect,
+    html[data-theme="dark"] #save:hover,
+    html[data-theme="dark"] #connect:hover {
+      color: #08111f;
     }
 
     #save:hover, #connect:hover {
@@ -166,87 +269,109 @@
     }
 
     #disconnect {
-      border-color: #efb2be;
+      border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
       color: var(--danger);
     }
 
     #disconnect:hover {
       border-color: var(--danger);
-      background: #fff1f3;
+      background: var(--danger-soft);
       color: var(--danger);
     }
 
     .row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 16px 14px;
-      align-items: end;
-      max-width: 960px;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 15px;
     }
 
-    .actions {
+
+    .motion-panel {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(180px, 1fr));
+      gap: 15px;
+      align-items: end;
+      margin-top: 16px;
+      padding: 14px;
+      border: 1px solid var(--line-soft);
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel-strong) 86%, var(--panel-tint));
+    }
+
+    .motion-panel p {
+      grid-column: 1 / -1;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .actions, .test-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
-      margin: 18px 0 0;
+      margin-top: 18px;
     }
 
     .status-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 15px;
     }
 
     .status-item {
-      min-height: 74px;
-      padding: 12px 14px;
+      min-height: 82px;
+      padding: 13px 14px;
       border: 1px solid var(--line-soft);
       border-radius: var(--radius);
-      background: var(--panel-soft);
+      background: linear-gradient(180deg, var(--panel-strong), color-mix(in srgb, var(--panel-strong) 82%, var(--panel-tint)));
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.35) inset;
     }
 
     .status-label {
       display: block;
-      margin-bottom: 5px;
+      margin-bottom: 7px;
       color: var(--muted);
-      font-size: 13px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 780;
     }
 
     .status-value {
+      display: block;
       overflow-wrap: anywhere;
       font-size: 17px;
-      font-weight: 650;
+      font-weight: 760;
+      line-height: 1.35;
     }
 
-    .ok { color: var(--success); font-weight: 750; }
-    .bad { color: var(--danger); font-weight: 750; }
+    .ok { color: var(--success); font-weight: 780; }
+    .bad { color: var(--danger); font-weight: 780; }
     .muted { color: var(--muted); }
 
     .cmd {
-      min-height: 40px;
-      padding: 10px 12px;
+      min-height: 42px;
+      padding: 11px 12px;
       border: 1px solid var(--line-soft);
-      border-radius: 6px;
-      background: #f1f5f9;
-      color: #0f172a;
+      border-radius: var(--radius);
+      background: color-mix(in srgb, var(--panel-strong) 74%, var(--bg-soft));
+      color: var(--text);
       font-family: Consolas, "Cascadia Mono", monospace;
       overflow-wrap: anywhere;
     }
 
-    .test-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-top: 16px;
+    #serialError:empty { display: none; }
+    #serialError {
+      margin: 12px 0 0;
+      padding: 10px 12px;
+      border: 1px solid color-mix(in srgb, var(--danger) 45%, var(--line));
+      border-radius: var(--radius);
+      background: var(--danger-soft);
     }
 
     .timeline-wrap {
       overflow: hidden;
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      background: var(--panel-soft);
+      background: var(--panel-strong);
     }
 
     .timeline-toolbar {
@@ -254,9 +379,10 @@
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
+      justify-content: space-between;
       padding: 12px 14px;
       border-bottom: 1px solid var(--line);
-      background: #fff;
+      background: color-mix(in srgb, var(--panel-strong) 88%, var(--panel-tint));
     }
 
     .timeline-toolbar label {
@@ -272,8 +398,8 @@
     #scriptCanvas {
       display: block;
       width: 100%;
-      height: 280px;
-      background: repeating-linear-gradient(45deg, #fff, #fff 8px, #f4f7fb 8px, #f4f7fb 16px);
+      height: 300px;
+      background: repeating-linear-gradient(45deg, var(--panel-strong), var(--panel-strong) 8px, color-mix(in srgb, var(--panel-strong) 74%, var(--bg-soft)) 8px, color-mix(in srgb, var(--panel-strong) 74%, var(--bg-soft)) 16px);
     }
 
     .script-list {
@@ -291,17 +417,18 @@
       overflow-x: auto;
       border: 1px solid var(--line-soft);
       border-radius: var(--radius);
+      background: var(--panel-strong);
     }
 
     table {
       width: 100%;
       min-width: 1120px;
       border-collapse: collapse;
-      background: #fff;
+      background: transparent;
     }
 
     th, td {
-      padding: 10px 12px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--line-soft);
       text-align: left;
       vertical-align: middle;
@@ -312,107 +439,179 @@
       position: sticky;
       top: 0;
       z-index: 1;
-      background: #f8fafc;
-      color: #25364d;
+      background: color-mix(in srgb, var(--panel-strong) 88%, var(--panel-tint));
+      color: var(--text-soft);
       font-size: 13px;
-      font-weight: 750;
+      font-weight: 780;
     }
 
-    tbody tr:hover { background: #f8fbff; }
+    tbody tr:hover { background: color-mix(in srgb, var(--primary-soft) 42%, transparent); }
     td input[type="number"] { min-width: 120px; }
 
     #axisLockStatus {
-      margin: -6px 0 12px;
+      margin: -4px 0 12px;
       font-size: 14px;
     }
 
-    #serialError:empty { display: none; }
-    #serialError {
-      margin: 12px 0 0;
-      padding: 10px 12px;
-      border: 1px solid #f3b5c1;
-      border-radius: 6px;
-      background: #fff1f3;
+    .quick-copy {
+      margin: 0 0 15px;
+      color: var(--muted);
+      font-size: 13px;
     }
 
-    @media (max-width: 720px) {
-      .page { padding: 18px 14px 30px; }
-      .topbar { align-items: flex-start; flex-direction: column; }
-      h1 { font-size: 24px; }
-      section { padding: 16px; }
-      .row { grid-template-columns: 1fr; }
-      .status-grid { grid-template-columns: 1fr; }
-      button { width: 100%; margin-right: 0; }
+    @media (max-width: 1180px) {
+      .config-card, .status-card, .visual-card, .quick-card { grid-column: 1 / -1; }
+      .status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 760px) {
+      .page { padding: 18px 14px 32px; }
+      .shell-header { flex-direction: column; }
+      .header-actions { justify-content: flex-start; }
+      h1 { font-size: 26px; }
+      section.bento-card { padding: 16px; }
+      .row, .status-grid { grid-template-columns: 1fr; }
       .actions, .test-actions { display: grid; grid-template-columns: 1fr; }
+      button { width: 100%; }
+      .timeline-toolbar { align-items: stretch; flex-direction: column; }
+      .timeline-toolbar label { justify-content: space-between; }
     }
   </style>
 </head>
 <body>
   <main class="page">
-    <header class="topbar">
-      <div>
+    <header class="shell-header">
+      <div class="title-stack">
         <h1>osr link</h1>
-        <p class="subtitle">Kikoeru 播放器同步、脚本可视化和串口设备输出控制台</p>
+        <p class="subtitle">Kikoeru 播放器同步、脚本可视化和 Serial / TCode 设备输出控制台。</p>
       </div>
-      <span class="badge">FixedUpdate 100 Hz</span>
+      <div class="header-actions">
+        <span class="badge">FixedUpdate 100 Hz</span>
+        <button id="themeToggle" type="button">夜间模式</button>
+      </div>
     </header>
 
-    <section data-config-panel>
-      <div class="row">
-        <div><label for="selectedPort">串口</label><select id="selectedPort"></select></div>
-        <div><label for="tcodeVersion">TCode 版本</label><select id="tcodeVersion"><option>TCode-0.3</option><option>TCode-0.2</option></select></div>
-        <div><label for="baudRate">波特率</label><input id="baudRate" type="number" value="115200"></div>
-        <div><label for="additionalElapsedMs">附加经过时间 ms</label><input id="additionalElapsedMs" type="number" value="2"></div>
-      </div>
-      <div class="actions">
-        <button id="refreshPorts">刷新串口</button>
-        <button id="save">保存</button>
-        <button id="connect">连接</button>
-        <button id="disconnect">断开</button>
-      </div>
-    </section>
-
-    <section>
-      <h2>运行状态</h2>
-      <div class="status-grid">
-        <div class="status-item"><span class="status-label">串口状态</span><span id="serialStatus" class="status-value"></span></div>
-        <div class="status-item"><span class="status-label">当前媒体</span><span id="activeMedia" class="status-value">无</span></div>
-        <div class="status-item"><span class="status-label">心跳状态</span><span id="heartbeatStatus" class="status-value">none</span></div>
-        <div class="status-item"><span class="status-label">脚本</span><span id="scriptSummary" class="status-value">无</span></div>
-        <div class="status-item"><span class="status-label">当前轴值</span><span id="valueSummary" class="status-value">无</span></div>
-        <div class="status-item"><span class="status-label">发送次数</span><span id="txCount" class="status-value">0</span></div>
-      </div>
-      <label>最后命令</label>
-      <div id="lastCommand" class="cmd">无</div>
-      <p id="serialError" class="bad"></p>
-      <div class="test-actions">
-        <button data-test="0.1">L0 低位测试</button>
-        <button data-test="0.5">L0 中位测试</button>
-        <button data-test="0.9">L0 高位测试</button>
-      </div>
-    </section>
-
-    <section>
-      <h2>脚本可视化</h2>
-      <div class="timeline-wrap">
-        <div class="timeline-toolbar">
-          <label for="visualAxis">显示轴 <select id="visualAxis"></select></label>
-          <span id="timelineStatus" class="timeline-status">Waiting for media and script...</span>
+    <div class="bento-grid">
+      <section class="bento-card config-card" data-config-panel>
+        <div class="card-head">
+          <div>
+            <h2>连接设置</h2>
+            <p class="card-note">选择串口、TCode 版本和输出时序。</p>
+          </div>
+          <span class="pill">Serial</span>
         </div>
-        <canvas id="scriptCanvas" width="1200" height="280"></canvas>
-      </div>
-      <div id="scriptDetails" class="script-list muted"></div>
-    </section>
+        <div class="row">
+          <div><label for="selectedPort">串口</label><select id="selectedPort"></select></div>
+          <div><label for="tcodeVersion">TCode 版本</label><select id="tcodeVersion"><option>TCode-0.3</option><option>TCode-0.2</option></select></div>
+          <div><label for="baudRate">波特率</label><input id="baudRate" type="number" value="115200"></div>
+          <div><label for="additionalElapsedMs">附加经过时间 ms</label><input id="additionalElapsedMs" type="number" value="2"></div>
+        </div>
+        <div class="actions">
+          <button id="refreshPorts" type="button">刷新串口</button>
+          <button id="save" type="button">保存</button>
+          <button id="connect" type="button">连接</button>
+          <button id="disconnect" type="button">断开</button>
+        </div>
+      </section>
 
-    <section data-axis-panel>
-      <h2>轴设置</h2>
-      <p id="axisLockStatus" class="muted"></p>
-      <div class="table-wrap">
-        <table><thead><tr><th>轴</th><th>输出</th><th>最小值</th><th>最大值</th><th>缩放</th><th>平滑</th><th>平滑 ms</th><th>偏移</th><th>反转</th><th>自动归位</th></tr></thead><tbody id="axes"></tbody></table>
-      </div>
-    </section>
+      <section class="bento-card status-card">
+        <div class="card-head">
+          <div>
+            <h2>运行状态</h2>
+            <p class="card-note">实时查看串口、播放器心跳和输出状态。</p>
+          </div>
+          <span class="pill">Live</span>
+        </div>
+        <div class="status-grid">
+          <div class="status-item"><span class="status-label">串口状态</span><span id="serialStatus" class="status-value"></span></div>
+          <div class="status-item"><span class="status-label">当前媒体</span><span id="activeMedia" class="status-value">无</span></div>
+          <div class="status-item"><span class="status-label">心跳状态</span><span id="heartbeatStatus" class="status-value">none</span></div>
+          <div class="status-item"><span class="status-label">脚本</span><span id="scriptSummary" class="status-value">无</span></div>
+          <div class="status-item"><span class="status-label">当前轴值</span><span id="valueSummary" class="status-value">无</span></div>
+          <div class="status-item"><span class="status-label">发送次数</span><span id="txCount" class="status-value">0</span></div>
+        </div>
+        <label>最后命令</label>
+        <div id="lastCommand" class="cmd">无</div>
+        <p id="serialError" class="bad"></p>
+      </section>
+
+      <section class="bento-card visual-card">
+        <div class="card-head">
+          <div>
+            <h2>脚本可视化</h2>
+            <p class="card-note">查看当前匹配脚本、播放位置和实时轴值。</p>
+          </div>
+          <span class="pill">Funscript</span>
+        </div>
+        <div class="timeline-wrap">
+          <div class="timeline-toolbar">
+            <label for="visualAxis">显示轴<select id="visualAxis"></select></label>
+            <span id="timelineStatus" class="timeline-status">Waiting for media and script...</span>
+          </div>
+          <canvas id="scriptCanvas" width="1200" height="300"></canvas>
+        </div>
+        <div id="scriptDetails" class="script-list muted"></div>
+      </section>
+
+      <section class="bento-card quick-card">
+        <div class="card-head">
+          <div>
+            <h2>手动测试</h2>
+            <p class="card-note">用于确认 L0 轴输出方向和设备响应。</p>
+          </div>
+          <span class="pill">Test</span>
+        </div>
+        <p class="quick-copy">测试会直接向设备发送 L0 低位、中位或高位。首次连接建议先用中位测试确认回正。</p>
+        <div class="test-actions">
+          <button type="button" data-test="0.1">L0 低位测试</button>
+          <button type="button" data-test="0.5">L0 中位测试</button>
+          <button type="button" data-test="0.9">L0 高位测试</button>
+        </div>
+      </section>
+
+      <section class="bento-card axes-card" data-axis-panel>
+        <div class="card-head">
+          <div>
+            <h2>轴设置</h2>
+            <p class="card-note">播放时自动锁定，暂停或停止后可修改。</p>
+          </div>
+          <span class="pill">Axes</span>
+        </div>
+        <p id="axisLockStatus" class="muted"></p>
+        <div class="table-wrap">
+          <table><thead><tr><th>轴</th><th>输出</th><th>最小值</th><th>最大值</th><th>缩放</th><th>平滑</th><th>平滑 ms</th><th>偏移</th><th>反转</th><th>自动归位</th></tr></thead><tbody id="axes"></tbody></table>
+        </div>
+      </section>
+    </div>
   </main>
 
-  <script src="/static/mfp-link/settings.js?v=osr-ui-20260705"></script>
+  <script>
+    (function () {
+      var storageKey = 'osr-link-theme';
+      var root = document.documentElement;
+      var saved = '';
+      try { saved = localStorage.getItem(storageKey) || ''; } catch (err) {}
+      var prefersDark = false;
+      try { prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (err) {}
+      var theme = saved || (prefersDark ? 'dark' : 'light');
+
+      function applyTheme(value) {
+        theme = value === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', theme);
+        var button = document.getElementById('themeToggle');
+        if (button) button.textContent = theme === 'dark' ? '白天模式' : '夜间模式';
+        try { localStorage.setItem(storageKey, theme); } catch (err) {}
+      }
+
+      applyTheme(theme);
+      document.addEventListener('DOMContentLoaded', function () {
+        var button = document.getElementById('themeToggle');
+        if (!button) return;
+        button.onclick = function () { applyTheme(theme === 'dark' ? 'light' : 'dark'); };
+        applyTheme(theme);
+      });
+    })();
+  </script>
+  <script src="/static/mfp-link/settings.js?v=osr-strict-script-20260706"></script>
 </body>
 </html>

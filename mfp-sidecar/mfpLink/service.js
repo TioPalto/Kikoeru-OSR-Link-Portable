@@ -11,6 +11,8 @@ const { buildCommandLine, isDirty } = require('./tcode');
 const MEDIA_EXTENSIONS = new Set(['.mp3', '.ogg', '.opus', '.wav', '.aac', '.flac', '.webm', '.mp4', '.m4a', '.mka']);
 
 const nowSeconds = () => Date.now() / 1000;
+const fract = (value) => value - Math.floor(value);
+
 
 const normalizeSerialPortModule = serialport => ({
   SerialPort: serialport.SerialPort || serialport,
@@ -30,13 +32,13 @@ const loadSerialPortModule = () => {
         // eslint-disable-next-line node/no-missing-require
         return normalizeSerialPortModule(require(path.join(process.execPath, '..', 'node_modules', 'serialport')));
       } catch (externalErr) {
-        const e = new Error('serialport 模块不可用。请确认程序目录下存在 node_modules/serialport 后再使用 MultiFunPlayer Link。');
+        const e = new Error('serialport module is not available. Please make sure node_modules/serialport exists next to the program before using osr link.');
         e.cause = externalErr;
         e.originalCause = err;
         throw e;
       }
     }
-    const e = new Error('serialport 模块不可用。请在 kikoeru-express 中安装 serialport 依赖后再使用 MultiFunPlayer Link。');
+    const e = new Error('serialport module is not available. Please make sure node_modules/serialport exists next to the program before using osr link.');
     e.cause = err;
     throw e;
   }
@@ -46,6 +48,7 @@ class MfpLinkService {
   constructor() {
     this.io = null;
     this.serialPort = null;
+    this.connectedPort = null;
     this.serialStatus = 'disconnected';
     this.serialError = null;
     this.activeSession = null;
@@ -83,6 +86,7 @@ class MfpLinkService {
     return {
       config: this.cfg(),
       serialStatus: this.serialStatus,
+      connectedPort: this.connectedPort,
       serialError: this.serialError,
       activeSession: active,
       scriptMatch: this.summarizeScriptMatch(),
@@ -152,12 +156,12 @@ class MfpLinkService {
   }
   async connect() {
     const cfg = this.cfg();
-    if (this.serialStatus === 'connected' || this.serialStatus === 'connecting') return this.getState();
-    if (!cfg.serial.selectedPort) {
-      const selectedPort = await this.ensureSelectedSerialPort();
-      if (selectedPort) cfg.serial.selectedPort = selectedPort;
-    }
     if (!cfg.serial.selectedPort) throw new Error('Serial port is not selected');
+    if (this.serialStatus === 'connecting') return this.getState();
+    if (this.serialStatus === 'connected') {
+      if (this.connectedPort === cfg.serial.selectedPort) return this.getState();
+      await this.disconnect(true);
+    }
 
     const serial = loadSerialPortModule();
     const SerialPort = serial.SerialPort;
@@ -195,6 +199,7 @@ class MfpLinkService {
       });
       port.on('close', () => {
         this.serialPort = null;
+        this.connectedPort = null;
         this.serialStatus = 'disconnected';
         this.emitState();
       });
@@ -207,6 +212,7 @@ class MfpLinkService {
     });
 
     this.serialStatus = 'connected';
+    this.connectedPort = cfg.serial.selectedPort;
     this.serialError = null;
     this.serialTx.lastError = null;
     await this.sendHomeCommand(300);
@@ -228,6 +234,7 @@ class MfpLinkService {
       await new Promise((resolve) => port.close(() => resolve()));
     }
     this.serialStatus = 'disconnected';
+    this.connectedPort = null;
     this.emitState();
     return this.getState();
   }
@@ -318,17 +325,21 @@ class MfpLinkService {
     }
     return sent;
   }
-  sendTestAxis(axisName, value) {
+  async sendTestAxis(axisName, value) {
     const cfg = this.cfg();
     const axis = cfg.axes[axisName];
     if (!axis) throw new Error(`Unknown axis: ${axisName}`);
+    if (!this.serialPort || this.serialStatus !== 'connected' || this.connectedPort !== cfg.serial.selectedPort) {
+      await this.connect();
+    }
     if (!this.serialPort || this.serialStatus !== 'connected') throw new Error('Serial port is not connected');
     const command = buildCommandLine({ [axisName]: value }, {
       version: cfg.tcode.version,
       includeInterval: !cfg.tcode.offloadElapsedTime,
       intervalMs: 100
     });
-    if (!this.writeSerial(command)) throw new Error('Serial write was not started');
+    const sent = await this.writeSerialAsync(command);
+    if (!sent) throw new Error(this.serialTx.lastError || 'Serial write was not completed');
     this.currentValues = Object.assign({}, this.currentValues, { [axisName]: value });
     this.emitState();
     return this.getState();
@@ -363,7 +374,7 @@ class MfpLinkService {
     return text
       .replace(/\\/g, '/')
       .replace(/\.[a-z0-9]{2,6}(?=$|[?#])/ig, '')
-      .replace(/[\s\u3000_\-\.\[\]\(\)（）【】「」『』,，。:：;；~～!！?？&]+/g, '')
+      .replace(/[\s\u3000_\-\.\[\]\(\)锛堬級銆愩€戙€屻€嶃€庛€?锛屻€?锛?锛泘锝?锛?锛?]+/g, '')
       .toLowerCase();
   }
 
@@ -621,7 +632,6 @@ class MfpLinkService {
     this.writeSerial(command);
     Object.assign(this.lastValues, dirtyValues);
   }
-
   computeValues(now, elapsed) {
     const cfg = this.cfg();
     const profile = getDeviceProfile(cfg.tcode.version);
@@ -629,6 +639,9 @@ class MfpLinkService {
     const session = this.activeSession;
     const stale = session && ((now - session.lastHeartbeatAt) * 1000 > cfg.staleSessionTimeoutMs);
     const hasScript = this.scriptMatch && Object.keys(this.scriptMatch.matched || {}).length > 0;
+    const matchedScripts = this.scriptMatch && this.scriptMatch.matched ? this.scriptMatch.matched : {};
+    const rawValues = {};
+    const rawSpeeds = {};
 
     if (session && session.releasing && now >= session.releaseAt) {
       this.releaseSession(session.socketId);
@@ -649,7 +662,8 @@ class MfpLinkService {
 
       let value = NaN;
       const shouldOutputScript = session && session.playing && !stale && hasScript;
-      const script = this.scriptMatch && this.scriptMatch.matched ? this.scriptMatch.matched[axis.name] : null;
+      const script = matchedScripts[axis.name] || null;
+      if (shouldOutputScript && !script) return;
       if (shouldOutputScript && script) {
         const axisPosition = session.position - (settings.offset || 0);
         const scriptValue = interpolate(script.keyframes, axisPosition);
@@ -657,10 +671,12 @@ class MfpLinkService {
           value = axis.defaultValue + (scriptValue - axis.defaultValue) * (settings.scriptScale || 1);
           if (settings.invertScript) value = 1 - value;
           value = clamp01(value);
+          if (Number.isFinite(runtime.lastValue) && elapsed > 0) rawSpeeds[axis.name] = Math.abs((value - runtime.lastValue) / elapsed);
           runtime.autoHomeTime = 0;
         }
       }
 
+      rawValues[axis.name] = Number.isFinite(value) ? value : rawValues[axis.name];
       if (!Number.isFinite(value) && settings.autoHomeEnabled) {
         runtime.autoHomeTime += elapsed;
         if (runtime.autoHomeTime >= (settings.autoHomeDelay || 0)) {
@@ -702,6 +718,9 @@ class MfpLinkService {
 }
 
 module.exports = new MfpLinkService();
+
+
+
 
 
 

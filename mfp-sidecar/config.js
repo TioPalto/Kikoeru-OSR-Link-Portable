@@ -1,4 +1,4 @@
-const fs = require('fs');
+﻿const fs = require('fs');
 const path = require('path');
 
 const appRoot = path.resolve(__dirname, '..');
@@ -13,7 +13,9 @@ const writeConfig = (nextConfig) => {
 let config = readConfig();
 
 const setConfig = (nextConfig) => {
-  config = nextConfig;
+  const normalized = nextConfig || {};
+  Object.keys(config).forEach((key) => delete config[key]);
+  Object.assign(config, normalized);
   writeConfig(config);
 };
 

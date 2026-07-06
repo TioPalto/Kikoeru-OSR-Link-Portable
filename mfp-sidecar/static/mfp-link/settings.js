@@ -1,10 +1,12 @@
-(function () {
+﻿(function () {
   var state = null;
   var ports = [];
   var axesBody = document.getElementById('axes');
   var holdConfigRenderUntil = 0;
   var holdAxesRenderUntil = 0;
   var axisSaveTimer = null;
+  var configSaveTimer = null;
+  var saveChain = Promise.resolve();
 
   function holdConfigRender() {
     holdConfigRenderUntil = Date.now() + 2000;
@@ -17,13 +19,15 @@
   function isMediaPlaying() {
     return !!(state && state.activeSession && state.activeSession.playing);
   }
+  function isEditingAxes() {
+    var active = document.activeElement;
+    return !!(active && active.closest && (active.closest('[data-axis-panel]') || active.closest('#axes')));
+  }
 
   function shouldRenderAxes() {
-    var active = document.activeElement;
     if (isMediaPlaying()) return true;
     if (Date.now() < holdAxesRenderUntil) return false;
-    if (!active || !active.closest) return true;
-    return !active.closest('[data-axis-panel]');
+    return !isEditingAxes();
   }
 
   function shouldRenderConfigControls() {
@@ -64,9 +68,13 @@
     return state;
   }
 
+  function cloneConfig(config) {
+    return JSON.parse(JSON.stringify(config || {}));
+  }
+
   function readConfig() {
     var current = safeState();
-    var config = JSON.parse(JSON.stringify(current.config || {}));
+    var config = cloneConfig(current.config || {});
     config.serial = config.serial || {};
     config.serial.selectedPort = field('selectedPort').value;
     config.serial.baudRate = Number(field('baudRate').value) || 115200;
@@ -91,6 +99,19 @@
     return config;
   }
 
+  function markDirtyFromDom() {
+    if (!state || !state.config) return;
+    try {
+      state.config = cloneConfig(readConfig());
+    } catch (err) {
+      console.warn(err);
+    }
+  }
+
+  function hasPendingConfigChanges() {
+    return !!(axisSaveTimer || configSaveTimer);
+  }
+
   function autoSaveSelectedPort() {
     if (!state || !state.config || !state.config.serial || state.config.serial.selectedPort) return Promise.resolve();
     var selected = field('selectedPort').value;
@@ -101,12 +122,20 @@
 
   function renderPorts() {
     var selected = state && state.config && state.config.serial ? state.config.serial.selectedPort : '';
-    field('selectedPort').innerHTML = ports.map(function (port) {
+    var hasSelected = false;
+    var options = ports.map(function (port) {
       var value = port.path || port.comName || '';
-      var label = port.friendlyName || value;
+      var friendly = port.friendlyName || port.manufacturer || '';
+      var label = friendly && friendly !== value ? value + ' - ' + friendly : value;
+      if (value === selected) hasSelected = true;
       return '<option value="' + html(value) + '"' + (value === selected ? ' selected' : '') + '>' + html(label) + '</option>';
-    }).join('');
-    if (!selected && ports.length && field('selectedPort').value) autoSaveSelectedPort();
+    });
+    if (selected && !hasSelected) {
+options.unshift('<option value="' + html(selected) + '" selected>' + html(selected + ' - 当前已保存/已连接') + '</option>');
+    } else if (!selected) {
+options.unshift('<option value="">请选择外设串口...</option>');
+    }
+    field('selectedPort').innerHTML = options.join('');
   }
   function renderAxes() {
     var status = field('axisLockStatus');
@@ -313,7 +342,9 @@
       renderPorts();
     }
     renderAxes();
-    field('serialStatus').textContent = state.serialStatus || 'unknown';
+    var serialLabel = state.serialStatus || 'unknown';
+    if (state.connectedPort) serialLabel += ' / ' + state.connectedPort;
+    field('serialStatus').textContent = serialLabel;
     field('serialStatus').className = state.serialStatus === 'connected' ? 'ok' : 'bad';
     field('activeMedia').textContent = state.activeSession ? (state.activeSession.mediaTitle || state.activeSession.mediaHash) : 'none';
     if (field('heartbeatStatus')) {
@@ -331,15 +362,21 @@
     drawScriptVisualization();
   }
 
-  function loadState() {
-    return api('/state').then(function (data) {
-      state = data || { config: { axes: {} } };
-      safeState();
-      renderState();
-      return state;
-    });
+  function applyLoadedState(data) {
+    state = data || { config: { axes: {} } };
+    safeState();
+    renderState();
+    return state;
   }
 
+  function loadState() {
+    if (hasPendingConfigChanges() && state && state.config) {
+      return save({ render: false }).then(function () {
+        return api('/state');
+      }).then(applyLoadedState);
+    }
+    return api('/state').then(applyLoadedState);
+  }
   function loadPorts() {
     return api('/ports').then(function (data) {
       ports = data.ports || [];
@@ -347,20 +384,42 @@
     });
   }
 
-  function save() {
+  function save(options) {
+    options = options || {};
+    if (axisSaveTimer) {
+      clearTimeout(axisSaveTimer);
+      axisSaveTimer = null;
+    }
+    if (configSaveTimer) {
+      clearTimeout(configSaveTimer);
+      configSaveTimer = null;
+    }
     var ready = state && state.config ? Promise.resolve() : loadState();
-    return ready.then(function () {
-      return api('/config', { method: 'PUT', body: JSON.stringify({ config: readConfig() }) });
-    }).then(function (data) {
-      safeState().config = data.config || {};
-      renderState();
-      return state;
+    saveChain = saveChain.catch(function () {}).then(function () {
+      return ready.then(function () {
+        var nextConfig = readConfig();
+        safeState().config = cloneConfig(nextConfig);
+        return api('/config', { method: 'PUT', body: JSON.stringify({ config: nextConfig }) });
+      }).then(function (data) {
+        safeState().config = data.config || {};
+        if (options.render !== false) renderState();
+        return state;
+      });
     });
+    return saveChain;
   }
-
   function saveAfterToggle() {
     holdConfigRender();
     save().then(loadState).catch(alert);
+  }
+
+  function saveConfigAfterChange() {
+    holdConfigRender();
+    markDirtyFromDom();
+    if (configSaveTimer) clearTimeout(configSaveTimer);
+    configSaveTimer = setTimeout(function () {
+      save({ render: false }).then(loadState).catch(alert);
+    }, 200);
   }
 
   function saveAxesAfterChange() {
@@ -368,20 +427,25 @@
       renderAxes();
       return;
     }
+    markDirtyFromDom();
     holdAxesRender();
     if (axisSaveTimer) clearTimeout(axisSaveTimer);
     axisSaveTimer = setTimeout(function () {
-      save().then(loadState).catch(alert);
-    }, 250);
+      save({ render: false }).then(loadState).catch(alert);
+    }, 200);
   }
 
   axesBody.addEventListener('change', saveAxesAfterChange);
-  axesBody.addEventListener('input', function (event) {
-    if (event.target && event.target.type === 'number') holdAxesRender();
+    axesBody.addEventListener('input', function (event) {
+    if (event.target && event.target.type === 'number') saveAxesAfterChange();
   });
-  field('refreshPorts').onclick = function () { loadPorts().then(autoSaveSelectedPort).catch(alert); };
+  field('refreshPorts').onclick = function () { save({ render: false }).then(loadPorts).catch(alert); };
   field('save').onclick = function () { save().then(loadState).catch(alert); };
   field('connect').onclick = function () {
+    if (!field('selectedPort').value) {
+      alert('请选择外设串口。不要选择普通通信端口，通常应选择 USB-SERIAL / CH340 / CP210x / FTDI 对应的 COM 口。');
+      return;
+    }
     save().then(function () { return api('/connect', { method: 'POST' }); }).then(function (data) {
       state = data || state;
       safeState();
@@ -396,9 +460,19 @@
     }).catch(alert);
   };
   field('visualAxis').onchange = drawScriptVisualization;
+    ['selectedPort', 'tcodeVersion', 'baudRate', 'additionalElapsedMs'].forEach(function (id) {
+    var item = field(id);
+    if (!item) return;
+    item.addEventListener('change', saveConfigAfterChange);
+    item.addEventListener('input', saveConfigAfterChange);
+  });
 
   Array.prototype.forEach.call(document.querySelectorAll('[data-test]'), function (button) {
     button.onclick = function () {
+      if (!field('selectedPort').value) {
+        alert('请选择外设串口。不要选择普通通信端口，通常应选择 USB-SERIAL / CH340 / CP210x / FTDI 对应的 COM 口。');
+        return;
+      }
       var value = Number(button.getAttribute('data-test'));
       save().then(function () {
         return api('/test-axis', { method: 'POST', body: JSON.stringify({ axis: 'L0', value: value }) });
@@ -413,3 +487,7 @@
   loadState().then(loadPorts).catch(alert);
   setInterval(function () { loadState().catch(function (err) { console.warn(err); }); }, 1000);
 })();
+
+
+
+

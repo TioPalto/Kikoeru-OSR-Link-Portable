@@ -1,4 +1,4 @@
-﻿const fs = require('fs');
+const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { orderBy } = require('natural-orderby');
@@ -106,6 +106,8 @@ const isUnnamedScript = (scriptName, mediaName) => (
     === path.basename(mediaName, path.extname(mediaName)).toLowerCase()
 );
 
+const unique = (items) => Array.from(new Set(items));
+
 const findNamesMatchingAxis = (axis, scriptNames, mediaName, profile) => {
   const result = [];
   axis.funscriptNames.forEach((funscriptName) => {
@@ -121,8 +123,9 @@ const findNamesMatchingAxis = (axis, scriptNames, mediaName, profile) => {
       }
     });
   });
-  return result;
+  return unique(result);
 };
+
 
 const searchScripts = (mediaPath, config) => {
   const mediaName = path.basename(mediaPath);
@@ -143,8 +146,12 @@ const searchScripts = (mediaPath, config) => {
     });
   }
 
+  const mediaLower = mediaWithoutExtension.toLowerCase();
   const files = orderBy(fs.readdirSync(mediaDir)
-    .filter((name) => name.toLowerCase().startsWith(`${mediaWithoutExtension.toLowerCase()}.`) && name.toLowerCase().endsWith('funscript'))
+    .filter((name) => {
+      const lower = name.toLowerCase();
+      return lower.endsWith('funscript') && lower.startsWith(`${mediaLower}.`);
+    })
     .map((name) => path.join(mediaDir, name)), [(name) => name]);
 
   files.forEach((file) => {
@@ -174,6 +181,7 @@ const searchScripts = (mediaPath, config) => {
       else ignored.push({ name: script.name, source: script.source, axis: axis.name, reason: 'axis already matched' });
     });
   });
+
 
   Object.keys(matched).forEach((axis) => {
     if (!matched[axis]) delete matched[axis];
@@ -213,4 +221,5 @@ module.exports = {
   searchScripts,
   interpolate
 };
+
 

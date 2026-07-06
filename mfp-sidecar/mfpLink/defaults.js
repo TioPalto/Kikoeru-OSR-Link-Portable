@@ -1,4 +1,4 @@
-const deepClone = (value) => JSON.parse(JSON.stringify(value));
+﻿const deepClone = (value) => JSON.parse(JSON.stringify(value));
 
 const deviceProfiles = {
   'TCode-0.2': {
@@ -59,17 +59,6 @@ const createAxisSettings = (axis) => ({
     targetValue: axis.defaultValue,
     inputAxis: null,
     points: [{ x: 25, y: 100 }, { x: 90, y: 0 }]
-  },
-  motionProvider: {
-    enabled: false,
-    type: null,
-    blend: 0,
-    fillGaps: false,
-    minimumGapDuration: 5,
-    updateWhenPaused: false,
-    updateWithoutScript: false,
-    updateWithAxis: /^R\d$/.test(axis.name) ? 'L0' : null,
-    settings: {}
   }
 });
 
@@ -86,7 +75,7 @@ const createDefaultAxesSettings = (version) => {
 
 const normalizeMfpLinkConfig = (config) => {
   const cfg = config || {};
-  const { enabled: _removedEnabled, autoConnectEnabled: _removedAutoConnectEnabled, autoConnectRetryIntervalMs: _removedAutoConnectRetryIntervalMs, ...cfgForMerge } = cfg;
+  const { enabled: _removedEnabled, autoConnectEnabled: _removedAutoConnectEnabled, autoConnectRetryIntervalMs: _removedAutoConnectRetryIntervalMs, motionProvider: _removedMotionProvider, ...cfgForMerge } = cfg;
   const serialInput = cfg.serial || {};
   const syncInput = cfg.sync || {};
   const heartbeatIntervalMs = cfg.heartbeatIntervalMs || syncInput.heartbeatIntervalMs || 100;
@@ -106,7 +95,7 @@ const normalizeMfpLinkConfig = (config) => {
     axes[axisName].smoothingEnabled = typeof axes[axisName].smoothingEnabled === 'boolean' ? axes[axisName].smoothingEnabled : defaults[axisName].smoothingEnabled;
     axes[axisName].smoothingTimeMs = Number.isFinite(Number(axes[axisName].smoothingTimeMs)) ? Number(axes[axisName].smoothingTimeMs) : defaults[axisName].smoothingTimeMs;
     axes[axisName].smartLimit = Object.assign({}, defaults[axisName].smartLimit, (axes[axisName] || {}).smartLimit || {});
-    axes[axisName].motionProvider = Object.assign({}, defaults[axisName].motionProvider, (axes[axisName] || {}).motionProvider || {});
+    delete axes[axisName].motionProvider;
   });
 
   return Object.assign({
@@ -116,7 +105,7 @@ const normalizeMfpLinkConfig = (config) => {
     requireAdmin: true,
     serial: {},
     sync: {},
-    noScriptOutput: false
+    noScriptOutput: false,
   }, cfgForMerge, {
     tcode,
     serial: Object.assign({
@@ -152,5 +141,9 @@ module.exports = {
   createDefaultAxesSettings,
   normalizeMfpLinkConfig
 };
+
+
+
+
 
 
